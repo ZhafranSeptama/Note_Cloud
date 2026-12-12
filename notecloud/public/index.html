@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudNote - Sistem Pencatatan Tugas & Inventaris</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>" />
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+
+  <!-- ================= HEADER ================= -->
+  <header class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-xl">☁</div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">CloudNote</h1>
+          <p class="text-xs text-slate-500">Sistem Pencatatan Tugas &amp; Inventaris</p>
+        </div>
+      </div>
+      <span class="hidden sm:inline text-xs text-slate-400">Tugas Besar Cloud Computing</span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ================= BANNER STATUS INFRASTRUKTUR ================= -->
+    <section class="rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 text-white shadow-lg p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-semibold">Status Infrastruktur</h2>
+          <p class="text-xs text-blue-100">Diperbarui: <span id="info-updated">-</span></p>
+        </div>
+        <button id="btn-refresh"
+          class="inline-flex items-center justify-center gap-2 bg-white text-indigo-700 font-semibold text-sm px-4 py-2 rounded-lg shadow hover:bg-indigo-50 active:scale-95 transition">
+          <span id="refresh-icon">⟳</span> Refresh Info
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white/15 backdrop-blur rounded-xl p-3">
+          <p class="text-xs uppercase tracking-wide text-blue-100">Web Server (Hostname)</p>
+          <p id="info-hostname" class="text-lg font-bold break-all">-</p>
+          <p class="text-xs text-blue-100">IP: <span id="info-server-ip">-</span></p>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-xl p-3">
+          <p class="text-xs uppercase tracking-wide text-blue-100">Status Database</p>
+          <p class="text-lg font-bold flex items-center gap-2">
+            <span id="info-db-dot" class="inline-block w-3 h-3 rounded-full bg-slate-300"></span>
+            <span id="info-db-status">-</span>
+          </p>
+          <p class="text-xs text-blue-100">Latensi: <span id="info-db-latency">-</span></p>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-xl p-3">
+          <p class="text-xs uppercase tracking-wide text-blue-100">IP Database Server</p>
+          <p id="info-db-host" class="text-lg font-bold break-all">-</p>
+          <p class="text-xs text-blue-100">dari DB_HOST</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-xl p-3">
+          <p class="text-xs uppercase tracking-wide text-blue-100">Riwayat Server (Load Balancer)</p>
+          <div id="info-history" class="flex flex-wrap gap-1 mt-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FORM TAMBAH ITEM ================= -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="text-base font-semibold mb-3">Tambah Item Baru</h2>
+      <form id="form-add" class="grid grid-cols-1 sm:grid-cols-[1fr_200px_auto] gap-3">
+        <input id="input-title" type="text" maxlength="255" required placeholder="Judul tugas / nama barang..."
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="input-category" type="text" maxlength="100" list="category-list" placeholder="Kategori"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <datalist id="category-list">
+          <option value="Tugas"></option>
+          <option value="Inventaris"></option>
+          <option value="Umum"></option>
+        </datalist>
+        <button type="submit" id="btn-add"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2 rounded-lg transition disabled:opacity-50">
+          + Tambah
+        </button>
+      </form>
+    </section>
+
+    <!-- ================= DAFTAR ITEM ================= -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <h2 class="text-base font-semibold">Daftar Item</h2>
+        <span id="item-count" class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">0 item</span>
+      </div>
+
+      <!-- Tabel (desktop) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+            <tr>
+              <th class="text-left px-5 py-3 w-12">#</th>
+              <th class="text-left px-5 py-3">Judul</th>
+              <th class="text-left px-5 py-3">Kategori</th>
+              <th class="text-left px-5 py-3">Status</th>
+              <th class="text-left px-5 py-3">Dibuat</th>
+              <th class="text-right px-5 py-3">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Kartu (mobile) -->
+      <div id="card-list" class="md:hidden divide-y divide-slate-100"></div>
+
+      <div id="empty-state" class="hidden px-5 py-10 text-center text-slate-400 text-sm">
+        Belum ada item. Tambahkan item pertama Anda di atas.
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-6">
+      CloudNote &middot; Node.js + Express + MySQL &middot; Web Server / Database Server / Load Balancer
+    </footer>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded-lg shadow-lg text-sm text-white"></div>
+
+  <script>
+    // ============== Helper ==============
+    const $ = (id) => document.getElementById(id);
+    const serverHistory = [];
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function showToast(message, type = 'success') {
+      const t = $('toast');
+      t.textContent = message;
+      t.className = 'fixed bottom-5 right-5 px-4 py-3 rounded-lg shadow-lg text-sm text-white ' +
+        (type === 'error' ? 'bg-red-600' : 'bg-emerald-600');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function formatDate(str) {
+      if (!str) return '-';
+      const d = new Date(str.replace(' ', 'T'));
+      return isNaN(d) ? str : d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    // ============== System Info ==============
+    async function loadSystemInfo() {
+      const icon = $('refresh-icon');
+      icon.classList.add('animate-spin');
+      try {
+        const info = await api('/api/system-info');
+        $('info-hostname').textContent = info.hostname;
+        $('info-server-ip').textContent = info.server_ip;
+        $('info-db-host').textContent = info.db_host || '-';
+
+        const connected = info.db_status === 'Connected';
+        $('info-db-status').textContent = info.db_status;
+        $('info-db-dot').className = 'inline-block w-3 h-3 rounded-full ' +
+          (connected ? 'bg-emerald-400 animate-pulse' : 'bg-red-500');
+        $('info-db-latency').textContent = connected
+          ? `${info.db_latency_ms} ms`
+          : (info.db_error ? `error: ${info.db_error}` : '-');
+
+        $('info-updated').textContent = new Date().toLocaleTimeString('id-ID');
+
+        // Riwayat 8 respons terakhir -> membuktikan perpindahan server di Load Balancer
+        serverHistory.unshift(info.hostname);
+        if (serverHistory.length > 8) serverHistory.pop();
+        $('info-history').innerHTML = serverHistory.map((h, i) =>
+          `<span class="px-2 py-0.5 rounded-full ${i === 0 ? 'bg-white text-indigo-700 font-semibold' : 'bg-white/20'}">${escapeHtml(h)}</span>`
+        ).join('');
+      } catch (err) {
+        $('info-db-status').textContent = 'Tidak diketahui';
+        $('info-db-dot').className = 'inline-block w-3 h-3 rounded-full bg-red-500';
+        showToast('Gagal memuat info sistem: ' + err.message, 'error');
+      } finally {
+        setTimeout(() => icon.classList.remove('animate-spin'), 300);
+      }
+    }
+
+    // ============== Items ==============
+    function statusBadge(status) {
+      return status === 'Selesai'
+        ? '<span class="px-2 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓ Selesai</span>'
+        : '<span class="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">● Pending</span>';
+    }
+
+    function actionButtons(item) {
+      const next = item.status === 'Selesai' ? 'Pending' : 'Selesai';
+      const label = item.status === 'Selesai' ? 'Tandai Pending' : 'Tandai Selesai';
+      return `
+        <button data-action="toggle" data-id="${item.id}" data-next="${next}"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 transition">${label}</button>
+        <button data-action="delete" data-id="${item.id}"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition">Hapus</button>`;
+    }
+
+    function renderItems(items) {
+      $('item-count').textContent = `${items.length} item`;
+      $('empty-state').classList.toggle('hidden', items.length > 0);
+
+      $('table-body').innerHTML = items.map((item) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 text-slate-400">${item.id}</td>
+          <td class="px-5 py-3 font-medium ${item.status === 'Selesai' ? 'line-through text-slate-400' : ''}">${escapeHtml(item.title)}</td>
+          <td class="px-5 py-3"><span class="px-2 py-1 rounded bg-slate-100 text-slate-600 text-xs">${escapeHtml(item.category)}</span></td>
+          <td class="px-5 py-3">${statusBadge(item.status)}</td>
+          <td class="px-5 py-3 text-slate-500 text-xs">${formatDate(item.created_at)}</td>
+          <td class="px-5 py-3"><div class="flex justify-end gap-2">${actionButtons(item)}</div></td>
+        </tr>`).join('');
+
+      $('card-list').innerHTML = items.map((item) => `
+        <div class="px-5 py-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-medium ${item.status === 'Selesai' ? 'line-through text-slate-400' : ''}">${escapeHtml(item.title)}</p>
+            ${statusBadge(item.status)}
+          </div>
+          <p class="text-xs text-slate-500">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(item.category)}</span>
+            &middot; ${formatDate(item.created_at)}
+          </p>
+          <div class="flex gap-2">${actionButtons(item)}</div>
+        </div>`).join('');
+    }
+
+    async function loadItems() {
+      try {
+        renderItems(await api('/api/items'));
+      } catch (err) {
+        renderItems([]);
+        showToast('Gagal memuat data: ' + err.message, 'error');
+      }
+    }
+
+    // ============== Event Handlers ==============
+    $('btn-refresh').addEventListener('click', () => {
+      loadSystemInfo();
+      loadItems();
+    });
+
+    $('form-add').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = $('input-title').value.trim();
+      const category = $('input-category').value.trim() || 'Umum';
+      if (!title) return;
+
+      $('btn-add').disabled = true;
+      try {
+        await api('/api/items', { method: 'POST', body: JSON.stringify({ title, category }) });
+        $('form-add').reset();
+        showToast('Item berhasil ditambahkan');
+        await loadItems();
+      } catch (err) {
+        showToast('Gagal menambah item: ' + err.message, 'error');
+      } finally {
+        $('btn-add').disabled = false;
+      }
+    });
+
+    // Event delegation untuk tombol Ubah Status & Hapus
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+
+      try {
+        if (btn.dataset.action === 'toggle') {
+          await api(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify({ status: btn.dataset.next }) });
+          showToast(`Status diubah menjadi ${btn.dataset.next}`);
+        } else if (btn.dataset.action === 'delete') {
+          if (!confirm('Hapus item ini?')) return;
+          await api(`/api/items/${id}`, { method: 'DELETE' });
+          showToast('Item dihapus');
+        }
+        await loadItems();
+      } catch (err) {
+        showToast('Gagal: ' + err.message, 'error');
+      }
+    });
+
+    // ============== Init ==============
+    loadSystemInfo();
+    loadItems();
+  </script>
+</body>
+</html>
